@@ -57,21 +57,25 @@ class TestCornucopiaWebsiteSmokeTests(unittest.TestCase):
             self.assertGreater(mock_get.call_count, 0)
 
     def test_edition_translation_routes_fails_on_404_or_500(self) -> None:
-        bad_response = MagicMock(status_code=404)
-        with patch.object(smoke_website.requests, "get", return_value=bad_response):
-            with self.assertRaises(AssertionError) as ctx:
-                self.case.test_edition_translation_routes()
-            self.assertIn("404 ", str(ctx.exception))
+        for status_code in (404, 500):
+            with self.subTest(status_code=status_code):
+                bad_response = MagicMock(status_code=status_code)
+                with patch.object(smoke_website.requests, "get", return_value=bad_response):
+                    with self.assertRaises(AssertionError) as ctx:
+                        self.case.test_edition_translation_routes()
+                    self.assertIn(f"{status_code} ", str(ctx.exception))
 
-    def test_api_lang_routes_passes_on_200_and_fails_on_500(self) -> None:
+    def test_api_lang_routes_passes_on_200_and_fails_on_404_or_500(self) -> None:
         api_case = smoke_website.CornucopiaWebsiteSmokeTests("test_api_lang_routes")
         with patch.object(smoke_website.requests, "get", return_value=MagicMock(status_code=200)):
             api_case.test_api_lang_routes()
 
-        with patch.object(smoke_website.requests, "get", return_value=MagicMock(status_code=500)):
-            with self.assertRaises(AssertionError) as ctx:
-                api_case.test_api_lang_routes()
-            self.assertIn("500 ", str(ctx.exception))
+        for status_code in (404, 500):
+            with self.subTest(status_code=status_code):
+                with patch.object(smoke_website.requests, "get", return_value=MagicMock(status_code=status_code)):
+                    with self.assertRaises(AssertionError) as ctx:
+                        api_case.test_api_lang_routes()
+                    self.assertIn(f"{status_code} ", str(ctx.exception))
 
     def test_get_handles_connection_error_and_timeout(self) -> None:
         with patch.object(smoke_website.requests, "get", side_effect=requests.exceptions.ConnectionError()):
